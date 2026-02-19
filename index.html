@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Marxist Working-Day Analyzer & Exporter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --marx-red: #c0392b; --dark-bg: #1a1a1a; --card-bg: #2d2d2d; }
+        body { font-family: 'Sarabun', 'Tahoma', sans-serif; background: #f0f2f5; padding: 40px 20px; color: #333; }
+        .main-wrapper { max-width: 800px; margin: auto; }
+        
+        .setup-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2 { color: var(--marx-red); border-bottom: 2px solid var(--marx-red); padding-bottom: 10px; margin-top: 0; }
+        
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 0.9em; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1em; }
+        
+        button { cursor: pointer; border: none; border-radius: 6px; font-weight: bold; transition: 0.3s; }
+        .btn-calc { width: 100%; padding: 15px; background: var(--marx-red); color: white; font-size: 1.1em; }
+        .btn-calc:hover { background: #a93226; }
+        .btn-download { background: #27ae60; color: white; padding: 10px 20px; margin-top: 20px; display: none; }
+
+        /* Report Styles */
+        #report-area { background: white; padding: 40px; border-radius: 12px; margin-top: 30px; border: 1px solid #eee; display: none; }
+        .report-header { text-align: center; margin-bottom: 30px; border-bottom: 2px double #eee; padding-bottom: 20px; }
+        
+        .formula-box { background: #fdf2f2; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 5px solid var(--marx-red); }
+        .formula-box code { font-family: 'Courier New', monospace; font-weight: bold; color: var(--marx-red); font-size: 1.1em; }
+        
+        .visual-bar { height: 40px; display: flex; border-radius: 20px; overflow: hidden; margin: 25px 0; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
+        .bar-nec { background: #3498db; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .bar-sur { background: #e74c3c; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        
+        .analysis-text { background: #f9f9f9; padding: 20px; border-radius: 8px; line-height: 1.7; border: 1px dashed #ccc; }
+        .highlight-val { color: var(--marx-red); font-weight: bold; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="setup-card">
+        <h2>⚒️ เครื่องมือวิเคราะห์มูลค่าแรงงาน (Marxist Labor Analysis)</h2>
+        <div class="input-grid">
+            <div class="input-group">
+                <label>เวลาทำงานทั้งหมด (ชม./วัน):</label>
+                <input type="number" id="in-totalH" value="8">
+            </div>
+            <div class="input-group">
+                <label>ค่าจ้างรายวัน (บาท):</label>
+                <input type="number" id="in-wage" value="300">
+            </div>
+            <div class="input-group">
+                <label>มูลค่าที่ผลิตได้จริงต่อ ชม. (บาท):</label>
+                <input type="number" id="in-vph" value="100">
+            </div>
+            <div class="input-group">
+                <label>ค่าเครื่องจักร/วัตถุดิบ (C) ต่อวัน:</label>
+                <input type="number" id="in-capC" value="200">
+            </div>
+        </div>
+        <button class="btn-calc" onclick="generateReport()">ประมวลผลการขูดรีด</button>
+    </div>
+
+    <div id="report-area">
+        <div class="report-header">
+            <h3>รายงานการวิเคราะห์โครงสร้างมูลค่าแรงงาน</h3>
+            <p>อ้างอิง: ทฤษฎีมูลค่าแรงงาน (Labor Theory of Value) - Karl Marx</p>
+        </div>
+
+        <div class="section">
+            <h4>1. การแบ่งเวลาในหนึ่งวันทำงาน (Working Day Split)</h4>
+            <div class="formula-box">
+                สูตร: เวลาที่จำเป็น (Necessary Labour) = ค่าจ้าง (V) ÷ มูลค่าผลิตต่อชั่วโมง
+            </div>
+            <p>จากการคำนวณ: แรงงานทำงาน <span class="highlight-val" id="out-nec"></span> เพื่อผลิตมูลค่าคืนให้ตัวเอง (Necessary Labor Time)</p>
+            <p>และทำงานอีก <span class="highlight-val" id="out-sur"></span> โดยไม่ได้รับค่าจ้าง (Surplus Labor Time)</p>
+            
+            <div class="visual-bar">
+                <div id="bar-nec" class="bar-nec">จำเป็น</div>
+                <div id="bar-sur" class="bar-sur">ส่วนเกิน</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h4>2. อัตราการขูดรีด (Rate of Surplus Value)</h4>
+            <div class="formula-box">
+                สูตร: s' = (แรงงานส่วนเกิน ÷ แรงงานที่จำเป็น) × 100
+            </div>
+            <p>อัตราการขูดรีดในระบบนี้คือ: <span class="highlight-val" id="out-rate"></span></p>
+        </div>
+
+        <div class="section">
+            <h4>3. บทวิเคราะห์เชิงวิพากษ์ (Critical Analysis)</h4>
+            <div class="analysis-text" id="out-analysis"></div>
+        </div>
+
+        <p style="font-size: 0.7em; color: #999; margin-top: 30px; text-align: center;">พิมพ์เมื่อ: <span id="out-date"></span> | สร้างโดยระบบจำลองทฤษฎีมาร์กซิสต์</p>
+    </div>
+
+    <center>
+        <button id="dl-btn" class="btn-download" onclick="downloadPNG()">💾 ดาวน์โหลดผลการวิเคราะห์เป็น PNG</button>
+    </center>
+</div>
+
+<script>
+    function generateReport() {
+        // ดึงค่า
+        const totalH = parseFloat(document.getElementById('in-totalH').value);
+        const wage = parseFloat(document.getElementById('in-wage').value);
+        const vph = parseFloat(document.getElementById('in-vph').value);
+        const capC = parseFloat(document.getElementById('in-capC').value);
+
+        if(wage/vph > totalH) {
+            alert("ข้อผิดพลาด: ค่าจ้างสูงกว่ามูลค่าที่ผลิตได้ทั้งหมดในหนึ่งวัน!");
+            return;
+        }
+
+        // คำนวณ
+        const necH = wage / vph;
+        const surH = totalH - necH;
+        const sPrime = (surH / necH) * 100;
+        const profitRate = ((vph * totalH - wage) / (capC + wage)) * 100;
+
+        // แสดงผลตัวเลข
+        document.getElementById('out-nec').innerText = necH.toFixed(2) + " ชม.";
+        document.getElementById('out-sur').innerText = surH.toFixed(2) + " ชม.";
+        document.getElementById('out-rate').innerText = sPrime.toFixed(2) + "%";
+        
+        // ปรับ Bar
+        document.getElementById('bar-nec').style.width = (necH/totalH*100) + "%";
+        document.getElementById('bar-sur').style.width = (surH/totalH*100) + "%";
+        document.getElementById('bar-nec').innerText = (necH/totalH*100).toFixed(0) + "%";
+        document.getElementById('bar-sur').innerText = (surH/totalH*100).toFixed(0) + "%";
+
+        // บทวิเคราะห์
+        let analysis = `ในวันทำงานนี้ คนงานทำงานเพียง <strong>${necH.toFixed(2)} ชม.</strong> ก็คุ้มค่าแรงตัวเองแล้ว แต่ถูกบังคับให้ทำงานต่ออีก <strong>${surH.toFixed(2)} ชม.</strong> ซึ่งเป็นช่วงเวลาที่สร้างกำไรให้นายทุนฟรีๆ `;
+        
+        if(sPrime > 100) {
+            analysis += `<br><br>⚠️ <strong>ข้อสังเกต:</strong> อัตราการขูดรีดสูงกว่า 100% หมายความว่านายทุนได้รับผลประโยชน์จากแรงงาน มากกว่าที่แรงงานได้รับเพื่อเลี้ยงชีพตนเอง สะท้อนถึงการสะสมทุนที่เข้มข้น`;
+        } else {
+            analysis += `<br><br>ℹ️ <strong>ข้อสังเกต:</strong> แม้อัตราการขูดรีดจะดูไม่สูง แต่ตราบใดที่มีมูลค่าส่วนเกิน (Surplus Value) ความสัมพันธ์ทางชนชั้นแบบขูดรีดก็ยังคงดำเนินอยู่ตามทฤษฎีมาร์กซ์`;
+        }
+
+        document.getElementById('out-analysis').innerHTML = analysis;
+        document.getElementById('out-date').innerText = new Date().toLocaleString('th-TH');
+        
+        // แสดงผลหน้าจอ
+        document.getElementById('report-area').style.display = 'block';
+        document.getElementById('dl-btn').style.display = 'inline-block';
+        
+        // เลื่อนหน้าจอลงมาที่รายงาน
+        window.scrollTo({ top: document.getElementById('report-area').offsetTop, behavior: 'smooth' });
+    }
+
+    function downloadPNG() {
+        const report = document.getElementById('report-area');
+        html2canvas(report).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'Marxist-Analysis-Report.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
